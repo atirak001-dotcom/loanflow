@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoanFlow — ระบบสินเชื่อ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060C1A; --surface: #0D1525; --surface2: #111D33;
+    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.13);
+    --blue: #2B7FFF; --cyan: #00D4FF; --green: #00E5A0;
+    --red: #FF4D6A; --yellow: #FFB800;
+    --text: #E8F0FF; --text2: rgba(232,240,255,0.5); --text3: rgba(232,240,255,0.25);
+    --mono: 'Space Mono', monospace; --sans: 'Sarabun', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 4px; }
+  .page { display: none; min-height: 100vh; } .page.active { display: flex; }
+  body::before { content:''; position:fixed; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E"); pointer-events:none; z-index:0; }
+  .auth-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; position: relative; }
+  .auth-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+  .auth-bg .orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.18; }
+  .auth-bg .orb1 { width: 500px; height: 500px; background: var(--blue); top: -100px; right: -100px; animation: orbFloat 8s ease-in-out infinite; }
+  .auth-bg .orb2 { width: 400px; height: 400px; background: var(--cyan); bottom: -80px; left: -80px; animation: orbFloat 10s ease-in-out infinite reverse; }
+  @keyframes orbFloat { 0%,100%{transform:translate(0,0)} 50%{transform:translate(20px,-20px)} }
+  .auth-card { background: rgba(13,21,37,0.85); backdrop-filter: blur(24px); border: 1px solid var(--border2); border-radius: 24px; width: 100%; max-width: 440px; padding: 40px 36px; position: relative; z-index: 1; box-shadow: 0 32px 80px rgba(0,0,0,0.6); animation: cardIn .5s cubic-bezier(.22,1,.36,1); }
+  @keyframes cardIn { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+  .brand { display:flex; align-items:center; gap:12px; margin-bottom:32px; }
+  .brand-icon { width:42px; height:42px; background:linear-gradient(135deg,var(--blue),var(--cyan)); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; box-shadow:0 4px 20px rgba(43,127,255,0.4); }
+  .brand-name { font-size:22px; font-weight:700; letter-spacing:-0.5px; }
+  .brand-sub { font-size:11px; color:var(--text3); margin-top:1px; font-family:var(--mono); }
+  h2 { font-size:22px; font-weight:700; letter-spacing:-0.3px; margin-bottom:6px; }
+  .sub-title { color:var(--text2); font-size:13px; margin-bottom:28px; line-height:1.5; }
+  .steps { display:flex; align-items:center; gap:0; margin-bottom:28px; }
+  .step-item { display:flex; flex-direction:column; align-items:center; gap:6px; flex:1; }
+  .step-circle { width:32px; height:32px; border-radius:50%; border:2px solid var(--border2); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--text3); transition:.3s; font-family:var(--mono); }
+  .step-circle.done { background:var(--green); border-color:var(--green); color:#000; }
+  .step-circle.active { background:var(--blue); border-color:var(--blue); color:#fff; box-shadow:0 0 16px rgba(43,127,255,0.5); }
+  .step-label { font-size:10px; color:var(--text3); font-weight:500; }
+  .step-label.active { color:var(--blue); } .step-label.done { color:var(--green); }
+  .step-line { flex:1; height:2px; background:var(--border); margin: 0 -1px; margin-bottom:20px; transition:.3s; }
+  .step-line.done { background:var(--green); }
+  .field { margin-bottom:18px; }
+  label { display:block; font-size:12px; font-weight:600; color:var(--text2); margin-bottom:7px; letter-spacing:0.3px; text-transform:uppercase; }
+  input[type=text], input[type=tel], input[type=password], input[type=number], select { width:100%; padding:13px 16px; background:rgba(255,255,255,0.05); border:1px solid var(--border2); border-radius:12px; color:var(--text); font-family:var(--sans); font-size:14px; outline:none; transition:.2s; }
+  input:focus, select:focus { border-color:var(--blue); background:rgba(43,127,255,0.07); box-shadow:0 0 0 3px rgba(43,127,255,0.15); }
+  input::placeholder { color:var(--text3); } select option { background:#111D33; }
+  .phone-wrap { display:flex; gap:10px; }
+  .phone-prefix { padding:13px 14px; background:rgba(255,255,255,0.05); border:1px solid var(--border2); border-radius:12px; color:var(--text2); font-size:14px; white-space:nowrap; display:flex; align-items:center; gap:6px; }
+  .otp-wrap { display:flex; gap:10px; justify-content:center; margin:8px 0; }
+  .otp-input { width:52px; height:58px; text-align:center; font-size:22px; font-weight:700; font-family:var(--mono); border-radius:12px; padding:0; }
+  .btn-primary { width:100%; padding:14px; background:linear-gradient(135deg,var(--blue),#1A6BFF); border:none; border-radius:12px; color:#fff; font-size:15px; font-weight:600; font-family:var(--sans); cursor:pointer; transition:.2s; box-shadow:0 4px 20px rgba(43,127,255,0.35); }
+  .btn-primary:hover { transform:translateY(-1px); box-shadow:0 6px 28px rgba(43,127,255,0.5); }
+  .btn-ghost { width:100%; padding:13px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:12px; color:var(--text2); font-size:14px; font-family:var(--sans); cursor:pointer; transition:.2s; font-weight:500; }
+  .btn-ghost:hover { background:rgba(255,255,255,0.09); color:var(--text); }
+  .btn-sm { padding:8px 16px; border-radius:8px; font-size:12px; font-weight:600; border:none; cursor:pointer; transition:.2s; font-family:var(--sans); }
+  .face-container { position:relative; width:220px; height:220px; margin:0 auto 24px; }
+  .face-video { width:220px; height:220px; object-fit:cover; border-radius:50%; display:block; }
+  .face-ring { position:absolute; inset:-8px; border-radius:50%; border:3px solid transparent; background:linear-gradient(var(--bg),var(--bg)) padding-box, linear-gradient(135deg,var(--blue),var(--cyan),var(--green)) border-box; animation:ringRotate 2s linear infinite; }
+  @keyframes ringRotate { to{transform:rotate(360deg)} }
+  .face-ring.scanning { animation:ringPulse 1s ease-in-out infinite; }
+  @keyframes ringPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(1.04)} }
+  .face-overlay { position:absolute; inset:0; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:6px; }
+  .face-corner { position:absolute; width:40px; height:40px; }
+  .face-corner.tl { top:4px; left:4px; border-top:3px solid var(--cyan); border-left:3px solid var(--cyan); border-radius:6px 0 0 0; }
+  .face-corner.tr { top:4px; right:4px; border-top:3px solid var(--cyan); border-right:3px solid var(--cyan); border-radius:0 6px 0 0; }
+  .face-corner.bl { bottom:4px; left:4px; border-bottom:3px solid var(--cyan); border-left:3px solid var(--cyan); border-radius:0 0 0 6px; }
+  .face-corner.br { bottom:4px; right:4px; border-bottom:3px solid var(--cyan); border-right:3px solid var(--cyan); border-radius:0 0 6px 0; }
+  .scan-line { position:absolute; width:80%; height:2px; background:linear-gradient(90deg,transparent,var(--cyan),transparent); left:10%; border-radius:2px; animation:scanMove 1.8s ease-in-out infinite; top:30px; }
+  @keyframes scanMove { 0%,100%{top:30px;opacity:0} 20%,80%{opacity:1} 50%{top:180px} }
+  .face-status { font-size:12px; text-align:center; color:var(--text2); }
+  .face-status.success { color:var(--green); } .face-status.error { color:var(--red); }
+  #page-dashboard { flex-direction:column; }
+  .dash-nav { background:rgba(13,21,37,0.95); backdrop-filter:blur(20px); border-bottom:1px solid var(--border); padding:0 32px; display:flex; align-items:center; justify-content:space-between; height:64px; position:sticky; top:0; z-index:50; }
+  .nav-brand { display:flex; align-items:center; gap:10px; }
+  .nav-brand-icon { width:32px; height:32px; background:linear-gradient(135deg,var(--blue),var(--cyan)); border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; }
+  .nav-right { display:flex; align-items:center; gap:16px; }
+  .nav-user { display:flex; align-items:center; gap:10px; background:rgba(255,255,255,0.05); padding:6px 14px 6px 8px; border-radius:20px; border:1px solid var(--border); cursor:pointer; }
+  .nav-avatar { width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,#667eea,#764ba2); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; }
+  .online-dot { width:8px; height:8px; border-radius:50%; background:var(--green); animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.85)} }
+  .dash-body { display:flex; flex:1; }
+  .sidebar { width:220px; background:rgba(13,21,37,0.6); border-right:1px solid var(--border); padding:20px 14px; display:flex; flex-direction:column; gap:4px; flex-shrink:0; }
+  .sidebar-item { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; cursor:pointer; transition:.15s; color:var(--text2); font-size:13px; font-weight:500; border:1px solid transparent; }
+  .sidebar-item:hover { background:rgba(255,255,255,0.05); color:var(--text); }
+  .sidebar-item.active { background:rgba(43,127,255,0.12); color:var(--blue); border-color:rgba(43,127,255,0.2); }
+  .sidebar-icon { font-size:16px; width:20px; text-align:center; }
+  .sidebar-section { font-size:10px; text-transform:uppercase; color:var(--text3); letter-spacing:1px; padding:12px 14px 4px; font-weight:600; font-family:var(--mono); }
+  .sidebar-logout { margin-top:auto; }
+  .main-content { flex:1; padding:28px 32px; overflow-y:auto; }
+  .stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px 22px; position:relative; overflow:hidden; transition:.2s; }
+  .stat-card:hover { border-color:var(--border2); transform:translateY(-2px); }
+  .stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; border-radius:2px 2px 0 0; }
+  .stat-card.blue::before { background:linear-gradient(90deg,var(--blue),var(--cyan)); }
+  .stat-card.green::before { background:linear-gradient(90deg,var(--green),#00B8A9); }
+  .stat-card.red::before { background:linear-gradient(90deg,var(--red),#FF8C42); }
+  .stat-card.yellow::before { background:linear-gradient(90deg,var(--yellow),#FF8C42); }
+  .stat-icon { font-size:28px; margin-bottom:12px; }
+  .stat-label { font-size:11px; text-transform:uppercase; color:var(--text2); letter-spacing:0.5px; font-weight:600; margin-bottom:6px; }
+  .stat-value { font-size:26px; font-weight:700; letter-spacing:-0.5px; font-family:var(--mono); }
+  .stat-value.blue{color:var(--blue)} .stat-value.green{color:var(--green)} .stat-value.red{color:var(--red)} .stat-value.yellow{color:var(--yellow)}
+  .stat-sub { font-size:11px; color:var(--text3); margin-top:4px; }
+  .section-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; margin-bottom:20px; }
+  .section-head { padding:18px 22px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .section-title { font-weight:700; font-size:14px; }
+  .filter-bar { display:flex; gap:10px; padding:16px 22px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  .filter-input { position:relative; } .filter-input input { padding:9px 12px 9px 34px; font-size:12px; min-width:200px; }
+  .filter-input .icon { position:absolute; left:10px; top:50%; transform:translateY(-50%); opacity:0.4; font-size:14px; }
+  .filter-select select { padding:9px 14px; font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  thead tr { background:rgba(255,255,255,0.02); }
+  th { padding:12px 16px; text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:0.6px; font-weight:600; color:var(--text3); white-space:nowrap; font-family:var(--mono); }
+  td { padding:14px 16px; border-top:1px solid rgba(255,255,255,0.04); }
+  tr.trow:hover td { background:rgba(255,255,255,0.025); cursor:pointer; }
+  .badge { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+  .badge::before { content:''; width:6px; height:6px; border-radius:50%; }
+  .badge.pending{background:rgba(255,184,0,0.12);color:var(--yellow)} .badge.pending::before{background:var(--yellow)}
+  .badge.approved{background:rgba(43,127,255,0.12);color:var(--blue)} .badge.approved::before{background:var(--blue)}
+  .badge.active{background:rgba(0,229,160,0.12);color:var(--green)} .badge.active::before{background:var(--green)}
+  .badge.overdue{background:rgba(255,77,106,0.12);color:var(--red)} .badge.overdue::before{background:var(--red)}
+  .badge.completed{background:rgba(139,92,246,0.12);color:#A78BFA} .badge.completed::before{background:#A78BFA}
+  .credit-bar { width:70px; height:5px; border-radius:3px; background:rgba(255,255,255,0.08); overflow:hidden; margin-top:4px; }
+  .credit-fill { height:100%; border-radius:3px; }
+  .act-btn { padding:6px 12px; border-radius:8px; font-size:11px; font-weight:600; border:none; cursor:pointer; font-family:var(--sans); transition:.15s; }
+  .act-btn:hover { filter:brightness(1.15); transform:translateY(-1px); }
+  .act-btn.transfer { background:linear-gradient(135deg,var(--blue),#1A6BFF); color:#fff; }
+  .act-btn.receive { background:linear-gradient(135deg,var(--green),#00B8A9); color:#000; }
+  .act-btn.view { background:rgba(255,255,255,0.07); color:var(--text2); }
+  .toggle-wrap { display:flex; align-items:center; gap:8px; }
+  .toggle { position:relative; width:42px; height:23px; }
+  .toggle input { opacity:0; width:0; height:0; }
+  .toggle-slider { position:absolute; inset:0; border-radius:23px; background:rgba(255,255,255,0.1); cursor:pointer; transition:.3s; }
+  .toggle-slider:before { content:''; position:absolute; height:17px; width:17px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:.3s; }
+  input:checked+.toggle-slider { background:linear-gradient(135deg,var(--blue),var(--cyan)); }
+  input:checked+.toggle-slider:before { transform:translateX(19px); }
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(8px); display:none; align-items:center; justify-content:center; z-index:200; padding:24px; }
+  .modal-overlay.open { display:flex; animation:fadeIn .2s ease; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .modal-box { background:#0D1525; border:1px solid rgba(43,127,255,0.2); border-radius:20px; padding:32px; width:100%; max-width:420px; box-shadow:0 32px 80px rgba(0,0,0,0.7); animation:modalIn .3s cubic-bezier(.22,1,.36,1); }
+  @keyframes modalIn { from{opacity:0;transform:scale(.95) translateY(10px)} to{opacity:1;transform:scale(1) translateY(0)} }
+  .modal-title { font-size:18px; font-weight:700; margin-bottom:6px; }
+  .modal-sub { font-size:13px; color:var(--text2); margin-bottom:24px; line-height:1.5; }
+  .modal-amount-box { background:rgba(43,127,255,0.07); border:1px solid rgba(43,127,255,0.2); border-radius:14px; padding:20px; margin-bottom:20px; text-align:center; }
+  .modal-amount { font-size:32px; font-weight:700; color:var(--blue); font-family:var(--mono); }
+  .btn-row { display:flex; gap:10px; margin-top:4px; }
+  .spinner { width:46px; height:46px; border:3px solid rgba(43,127,255,0.15); border-top:3px solid var(--blue); border-radius:50%; animation:spin 0.9s linear infinite; margin:0 auto 16px; }
+  .spinner.green { border-top-color:var(--green); }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .tx-type { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+  .tx-type.in { background:rgba(0,229,160,0.1); color:var(--green); }
+  .tx-type.out { background:rgba(139,92,246,0.1); color:#A78BFA; }
+  .prog-wrap { width:70px; height:4px; background:rgba(255,255,255,0.07); border-radius:2px; margin-top:5px; overflow:hidden; }
+  .prog-fill { height:100%; border-radius:2px; background:var(--blue); }
+  .toast { position:fixed; bottom:28px; right:28px; background:#111D33; border:1px solid var(--green); border-radius:12px; padding:14px 20px; font-size:13px; font-weight:500; z-index:999; display:flex; align-items:center; gap:10px; box-shadow:0 8px 32px rgba(0,0,0,0.5); animation:toastIn .3s ease; }
+  @keyframes toastIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  .slide-in { animation:slideIn .3s ease; }
+  @keyframes slideIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  .fade-in { animation:fadeIn .25s ease; }
+  .divider { display:flex; align-items:center; gap:12px; margin:20px 0; color:var(--text3); font-size:12px; }
+  .divider::before,.divider::after { content:''; flex:1; height:1px; background:var(--border); }
+  .link { color:var(--blue); text-decoration:none; font-weight:600; cursor:pointer; }
+  .link:hover { text-decoration:underline; }
+  .alert { padding:12px 16px; border-radius:10px; font-size:13px; display:flex; gap:10px; align-items:flex-start; margin-bottom:16px; }
+  .alert.error { background:rgba(255,77,106,0.1); border:1px solid rgba(255,77,106,0.2); color:var(--red); }
+</style>
+</head>
+<body>
+
+<div class="page active" id="page-login">
+  <div class="auth-bg"><div class="orb orb1"></div><div class="orb orb2"></div></div>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand"><div class="brand-icon">💳</div><div><div class="brand-name">LoanFlow</div><div class="brand-sub">LOAN MANAGEMENT SYSTEM</div></div></div>
+      <h2>เข้าสู่ระบบ</h2>
+      <p class="sub-title">กรอกเบอร์โทรศัพท์และรหัสผ่านเพื่อเข้าใช้งาน</p>
+      <div class="field"><label>เบอร์โทรศัพท์</label><div class="phone-wrap"><div class="phone-prefix">🇹🇭 +66</div><input type="tel" id="login-phone" placeholder="81-234-5678" maxlength="10"></div></div>
+      <div class="field"><label>รหัสผ่าน</label><input type="password" id="login-pass" placeholder="••••••••"></div>
+      <button class="btn-primary" onclick="doLogin()">เข้าสู่ระบบ</button>
+      <div class="divider">หรือ</div>
+      <p style="text-align:center;font-size:13px;color:var(--text2)">ยังไม่มีบัญชี? <span class="link" onclick="goto('page-register-phone')">ลงทะเบียนใหม่</span></p>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-register-phone">
+  <div class="auth-bg"><div class="orb orb1"></div><div class="orb orb2"></div></div>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand"><div class="brand-icon">💳</div><div><div class="brand-name">LoanFlow</div><div class="brand-sub">ลงทะเบียน</div></div></div>
+      <div class="steps">
+        <div class="step-item"><div class="step-circle active">1</div><div class="step-label active">เบอร์โทร</div></div>
+        <div class="step-line"></div>
+        <div class="step-item"><div class="step-circle">2</div><div class="step-label">OTP</div></div>
+        <div class="step-line"></div>
+        <div class="step-item"><div class="step-circle">3</div><div class="step-label">ใบหน้า</div></div>
+        <div class="step-line"></div>
+        <div class="step-item"><div class="step-circle">4</div><div class="step-label">ข้อมูล</div></div>
+      </div>
+      <h2>กรอกเบอร์โทรศัพท์</h2>
+      <p class="sub-title">เบอร์โทรจะใช้เป็น Username และรับ OTP ยืนยันตัวตน</p>
+      <div class="field"><label>เบอร์โทรศัพท์มือถือ</label><div class="phone-wrap"><div class="phone-prefix">🇹🇭 +66</div><input type="tel" id="reg-phone" placeholder="81-234-5678" maxlength="10"></div></div>
+      <div id="phone-err" class="alert error" style="display:none">⚠️ กรุณากรอกเบอร์โทร 10 หลักให้ถูกต้อง</div>
+      <button class="btn-primary" onclick="sendOTP()">ส่ง OTP →</button>
+      <p style="text-align:center;margin-top:20px;font-size:13px;color:var(--text2)">มีบัญชีแล้ว? <span class="link" onclick="goto('page-login')">เข้าสู่ระบบ</span></p>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-otp">
+  <div class="auth-bg"><div class="orb orb1"></div><div class="orb orb2"></div></div>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand"><div class="brand-icon">💳</div><div><div class="brand-name">LoanFlow</div><div class="brand-sub">ยืนยัน OTP</div></div></div>
+      <div class="steps">
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">เบอร์โทร</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle active">2</div><div class="step-label active">OTP</div></div>
+        <div class="step-line"></div>
+        <div class="step-item"><div class="step-circle">3</div><div class="step-label">ใบหน้า</div></div>
+        <div class="step-line"></div>
+        <div class="step-item"><div class="step-circle">4</div><div class="step-label">ข้อมูล</div></div>
+      </div>
+      <h2>ยืนยัน OTP</h2>
+      <p class="sub-title">กรุณากรอกรหัส 6 หลักที่ส่งไปยัง <strong id="otp-phone-display"></strong><br><span style="font-size:12px;color:var(--text3)">(OTP จะแสดงใน notification)</span></p>
+      <div class="otp-wrap">
+        <input class="otp-input" type="text" maxlength="1" id="otp0" oninput="otpNext(0)">
+        <input class="otp-input" type="text" maxlength="1" id="otp1" oninput="otpNext(1)">
+        <input class="otp-input" type="text" maxlength="1" id="otp2" oninput="otpNext(2)">
+        <input class="otp-input" type="text" maxlength="1" id="otp3" oninput="otpNext(3)">
+        <input class="otp-input" type="text" maxlength="1" id="otp4" oninput="otpNext(4)">
+        <input class="otp-input" type="text" maxlength="1" id="otp5" oninput="otpNext(5)">
+      </div>
+      <div id="otp-err" class="alert error" style="display:none;margin-top:12px">❌ OTP ไม่ถูกต้อง กรุณาลองใหม่</div>
+      <button class="btn-primary" onclick="verifyOTP()" style="margin-top:16px">ยืนยัน OTP →</button>
+      <p style="text-align:center;margin-top:16px;font-size:13px;color:var(--text2)">ไม่ได้รับ? <span class="link" onclick="resendOTP()">ส่งอีกครั้ง</span></p>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-face">
+  <div class="auth-bg"><div class="orb orb1"></div><div class="orb orb2"></div></div>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand"><div class="brand-icon">💳</div><div><div class="brand-name">LoanFlow</div><div class="brand-sub">สแกนใบหน้า</div></div></div>
+      <div class="steps">
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">เบอร์โทร</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">OTP</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle active">3</div><div class="step-label active">ใบหน้า</div></div>
+        <div class="step-line"></div>
+        <div class="step-item"><div class="step-circle">4</div><div class="step-label">ข้อมูล</div></div>
+      </div>
+      <h2>สแกนใบหน้า</h2>
+      <p class="sub-title">ระบบจะใช้ใบหน้าของคุณเพื่อยืนยันตัวตน</p>
+      <div class="face-container" id="face-container">
+        <video id="face-video" class="face-video" autoplay playsinline muted></video>
+        <div class="face-ring" id="face-ring"></div>
+        <div class="face-overlay">
+          <div class="face-corner tl"></div><div class="face-corner tr"></div>
+          <div class="face-corner bl"></div><div class="face-corner br"></div>
+          <div class="scan-line" id="scan-line" style="display:none"></div>
+        </div>
+      </div>
+      <div id="face-msg" class="face-status">กรุณากด "เริ่มสแกน" เพื่อเปิดกล้อง</div>
+      <div id="face-actions" style="margin-top:20px;display:flex;flex-direction:column;gap:10px">
+        <button class="btn-primary" id="btn-scan" onclick="startFace()">📷 เริ่มสแกนใบหน้า</button>
+        <button class="btn-ghost" onclick="goto('page-info')">ข้ามขั้นตอนนี้ →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-info">
+  <div class="auth-bg"><div class="orb orb1"></div><div class="orb orb2"></div></div>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand"><div class="brand-icon">💳</div><div><div class="brand-name">LoanFlow</div><div class="brand-sub">ข้อมูลส่วนตัว</div></div></div>
+      <div class="steps">
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">เบอร์โทร</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">OTP</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">ใบหน้า</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle active">4</div><div class="step-label active">ข้อมูล</div></div>
+      </div>
+      <h2>กรอกข้อมูลส่วนตัว</h2>
+      <p class="sub-title">ข้อมูลจะใช้สำหรับยืนยันตัวตนและดำเนินการสินเชื่อ</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="field"><label>ชื่อ</label><input type="text" placeholder="สมชาย"></div>
+        <div class="field"><label>นามสกุล</label><input type="text" placeholder="ใจดี"></div>
+      </div>
+      <div class="field"><label>เลขบัตรประชาชน</label><input type="text" placeholder="1-xxxx-xxxxx-xx-x" maxlength="17"></div>
+      <div class="field"><label>อาชีพ</label><select><option value="">-- เลือกอาชีพ --</option><option>พนักงานบริษัท</option><option>ข้าราชการ</option><option>ค้าขาย</option><option>รับจ้าง</option><option>วิศวกร</option><option>ครู/อาจารย์</option><option>อื่นๆ</option></select></div>
+      <div class="field"><label>รายได้ต่อเดือน (บาท)</label><input type="number" placeholder="30,000"></div>
+      <div class="field"><label>รหัสผ่าน</label><input type="password" placeholder="อย่างน้อย 8 ตัวอักษร"></div>
+      <button class="btn-primary" onclick="finishRegister()">✅ ลงทะเบียนสำเร็จ →</button>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-dashboard">
+  <div class="dash-nav">
+    <div class="nav-brand"><div class="nav-brand-icon">💳</div><div style="font-size:16px;font-weight:700">LoanFlow</div></div>
+    <div class="nav-right">
+      <div class="toggle-wrap"><span style="font-size:12px;color:var(--text2)">โอนอัตโนมัติ</span><label class="toggle"><input type="checkbox" id="auto-toggle" checked><span class="toggle-slider"></span></label></div>
+      <div style="display:flex;align-items:center;gap:6px"><div class="online-dot"></div><span style="font-size:12px;color:var(--text3)">ออนไลน์</span></div>
+      <div class="nav-user" onclick="doLogout()"><div class="nav-avatar" id="nav-initial">A</div><span style="font-size:13px;font-weight:500" id="nav-name">Admin</span><span style="color:var(--text3);font-size:12px">↩</span></div>
+    </div>
+  </div>
+  <div class="dash-body">
+    <div class="sidebar">
+      <div class="sidebar-section">เมนูหลัก</div>
+      <div class="sidebar-item active" onclick="switchSection('overview')"><span class="sidebar-icon">📊</span>ภาพรวม</div>
+      <div class="sidebar-item" onclick="switchSection('borrowers')"><span class="sidebar-icon">👤</span>ผู้กู้ยืม</div>
+      <div class="sidebar-item" onclick="switchSection('transactions')"><span class="sidebar-icon">🔄</span>ธุรกรรม</div>
+      <div class="sidebar-section">ระบบ</div>
+      <div class="sidebar-item" onclick="switchSection('settings')"><span class="sidebar-icon">⚙️</span>ตั้งค่า</div>
+      <div class="sidebar-item sidebar-logout" onclick="doLogout()"><span class="sidebar-icon">↩</span>ออกจากระบบ</div>
+    </div>
+    <div class="main-content" id="main-content">
+      <div id="section-overview" class="fade-in">
+        <div style="font-size:22px;font-weight:700;margin-bottom:4px">ภาพรวมระบบ</div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:28px" id="dash-date"></div>
+        <div class="stat-grid">
+          <div class="stat-card blue"><div class="stat-icon">🏦</div><div class="stat-label">ยอดปล่อยกู้รวม</div><div class="stat-value blue">฿343K</div><div class="stat-sub">8 สัญญา</div></div>
+          <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-label">รับชำระแล้ว</div><div class="stat-value green">฿77K</div><div class="stat-sub">22.4% ของยอดรวม</div></div>
+          <div class="stat-card red"><div class="stat-icon">⚠️</div><div class="stat-label">ค้างชำระ</div><div class="stat-value red">1 ราย</div><div class="stat-sub">ต้องติดตาม</div></div>
+          <div class="stat-card yellow"><div class="stat-icon">⏳</div><div class="stat-label">รอพิจารณา</div><div class="stat-value yellow">2 ราย</div><div class="stat-sub">รอดำเนินการ</div></div>
+        </div>
+        <div class="section-card">
+          <div class="section-head"><span class="section-title">ธุรกรรมล่าสุด</span><span style="font-size:12px;color:var(--text2);cursor:pointer" onclick="switchSection('transactions')">ดูทั้งหมด →</span></div>
+          <table><thead><tr><th>รหัส</th><th>ประเภท</th><th>ผู้กู้ยืม</th><th>จำนวนเงิน</th><th>วันที่</th><th>สถานะ</th></tr></thead><tbody id="recent-tx"></tbody></table>
+        </div>
+      </div>
+      <div id="section-borrowers" style="display:none" class="fade-in">
+        <div style="font-size:22px;font-weight:700;margin-bottom:4px">ผู้กู้ยืมทั้งหมด</div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:20px">จัดการและกรองข้อมูลผู้กู้ยืม</div>
+        <div class="section-card">
+          <div class="filter-bar">
+            <div class="filter-input"><span class="icon">🔍</span><input type="text" id="search-input" placeholder="ค้นหาชื่อ, รหัส, อาชีพ..." oninput="filterBorrowers()"></div>
+            <div class="filter-select"><select id="filter-status" onchange="filterBorrowers()"><option value="all">สถานะทั้งหมด</option><option value="pending">รอพิจารณา</option><option value="approved">อนุมัติแล้ว</option><option value="active">กำลังชำระ</option><option value="overdue">ค้างชำระ</option><option value="completed">ชำระครบ</option></select></div>
+            <div class="filter-select"><select id="filter-credit" onchange="filterBorrowers()"><option value="all">Credit Score ทั้งหมด</option><option value="high">ดีมาก (750+)</option><option value="mid">ปานกลาง (650-749)</option><option value="low">ต่ำ</option></select></div>
+            <span style="font-size:12px;color:var(--text3);margin-left:auto;line-height:36px" id="result-count"></span>
+          </div>
+          <div style="overflow-x:auto"><table><thead><tr><th>รหัส</th><th>ชื่อ-สกุล</th><th>วงเงิน/ดบ.</th><th>Credit</th><th>อาชีพ/รายได้</th><th>สถานะ</th><th>ชำระแล้ว</th><th>การดำเนินการ</th></tr></thead><tbody id="borrower-table"></tbody></table></div>
+        </div>
+      </div>
+      <div id="section-transactions" style="display:none" class="fade-in">
+        <div style="font-size:22px;font-weight:700;margin-bottom:4px">ธุรกรรมทั้งหมด</div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:20px">ประวัติการโอนและรับชำระ</div>
+        <div class="section-card">
+          <div class="section-head"><span class="section-title">รายการธุรกรรม</span><span class="badge active" id="tx-count-badge">0 รายการ</span></div>
+          <table><thead><tr><th>รหัส</th><th>ประเภท</th><th>ผู้กู้ยืม</th><th>จำนวนเงิน</th><th>วันที่/เวลา</th><th>ช่องทาง</th><th>สถานะ</th></tr></thead><tbody id="tx-table"></tbody></table>
+        </div>
+      </div>
+      <div id="section-settings" style="display:none" class="fade-in">
+        <div style="font-size:22px;font-weight:700;margin-bottom:4px">ตั้งค่าระบบ</div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:20px">จัดการบัญชีและการตั้งค่า</div>
+        <div class="section-card" style="padding:28px">
+          <div style="font-weight:700;font-size:14px;margin-bottom:20px">บัญชีของฉัน</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+            <div><label>ชื่อ-สกุล</label><input type="text" id="set-name" value="สมชาย ใจดี"></div>
+            <div><label>เบอร์โทร</label><input type="text" value="081-234-5678" readonly style="opacity:.5"></div>
+          </div>
+          <button class="btn-primary" style="width:auto;padding:12px 24px;font-size:13px" onclick="showToast('✅ บันทึกสำเร็จ')">บันทึกการเปลี่ยนแปลง</button>
+        </div>
+        <div class="section-card" style="padding:28px;margin-top:16px">
+          <div style="font-weight:700;font-size:14px;margin-bottom:20px">การตั้งค่าระบบ</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)"><div><div style="font-size:13px;font-weight:600">โอนเงินอัตโนมัติ</div><div style="font-size:12px;color:var(--text2);margin-top:2px">โอนเงินให้ผู้กู้ทันทีเมื่ออนุมัติ</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)"><div><div style="font-size:13px;font-weight:600">แจ้งเตือนการชำระ</div><div style="font-size:12px;color:var(--text2);margin-top:2px">แจ้งเตือนเมื่อครบกำหนดชำระ</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0"><div><div style="font-size:13px;font-weight:600">ยืนยันด้วยใบหน้า</div><div style="font-size:12px;color:var(--text2);margin-top:2px">สแกนใบหน้าก่อนธุรกรรมสำคัญ</div></div><label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-transfer">
+  <div class="modal-box">
+    <div id="transfer-step-confirm" style="text-align:center">
+      <div style="font-size:44px;margin-bottom:14px">💸</div>
+      <div class="modal-title">ยืนยันการโอนเงิน</div>
+      <div class="modal-sub" id="transfer-mode-label">ระบบจะโอนเงินให้อัตโนมัติ</div>
+      <div class="modal-amount-box"><div style="font-weight:700;font-size:15px" id="t-name"></div><div style="font-size:12px;color:var(--text2);margin-top:3px" id="t-phone"></div><div class="modal-amount" style="margin-top:10px" id="t-amount"></div><div style="font-size:11px;color:var(--text3);margin-top:4px">ดอกเบี้ย <span id="t-interest"></span>% ต่อปี</div></div>
+      <div class="btn-row"><button class="btn-ghost" onclick="closeModal('modal-transfer')" style="flex:1;padding:12px">ยกเลิก</button><button class="btn-primary" onclick="execTransfer()" style="flex:2;padding:12px">⚡ ยืนยันโอน</button></div>
+    </div>
+    <div id="transfer-step-loading" style="display:none;text-align:center;padding:20px 0"><div class="spinner"></div><div style="font-weight:600">กำลังดำเนินการ...</div></div>
+    <div id="transfer-step-done" style="display:none;text-align:center;padding:20px 0"><div style="font-size:56px;margin-bottom:12px">✅</div><div style="font-weight:700;font-size:18px;color:var(--green)">โอนเงินสำเร็จ!</div><div style="font-size:13px;color:var(--text2);margin-top:8px" id="t-done-msg"></div></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-receive">
+  <div class="modal-box">
+    <div id="receive-step-form" style="text-align:center">
+      <div style="font-size:44px;margin-bottom:14px">📥</div>
+      <div class="modal-title">รับชำระเงิน</div>
+      <div class="modal-sub">บันทึกการรับชำระจากผู้กู้ยืม</div>
+      <div class="modal-amount-box" style="border-color:rgba(0,229,160,0.2);background:rgba(0,229,160,0.07);text-align:left"><div style="font-weight:700" id="r-name"></div><div style="font-size:12px;color:var(--text2);margin-top:4px">ยังค้างชำระ: <span style="color:var(--red);font-weight:700" id="r-remaining"></span></div></div>
+      <div class="field" style="margin-bottom:20px;text-align:left"><label>จำนวนเงินที่รับ (บาท)</label><input type="number" id="receive-amount" placeholder="0.00" style="text-align:center;font-size:18px;font-weight:700"></div>
+      <div class="btn-row"><button class="btn-ghost" onclick="closeModal('modal-receive')" style="flex:1;padding:12px">ยกเลิก</button><button class="btn-primary" onclick="execReceive()" style="flex:2;padding:12px;background:linear-gradient(135deg,var(--green),#00B8A9);color:#000">✅ ยืนยันรับเงิน</button></div>
+    </div>
+    <div id="receive-step-loading" style="display:none;text-align:center;padding:20px 0"><div class="spinner green"></div><div style="font-weight:600">กำลังบันทึก...</div></div>
+    <div id="receive-step-done" style="display:none;text-align:center;padding:20px 0"><div style="font-size:56px;margin-bottom:12px">✅</div><div style="font-weight:700;font-size:18px;color:var(--green)">รับชำระสำเร็จ!</div><div style="font-size:13px;color:var(--text2);margin-top:8px" id="r-done-msg"></div></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal-box" style="max-width:460px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px"><div><div class="modal-title" id="d-name"></div><div style="font-size:12px;color:var(--text2);margin-top:2px;font-family:var(--mono)" id="d-id"></div></div><span id="d-badge"></span></div>
+    <div id="d-details"></div>
+    <button class="btn-ghost" onclick="closeModal('modal-detail')" style="margin-top:20px">ปิด</button>
+  </div>
+</div>
+
+<script>
+const borrowers = [
+  {id:"LN-001",name:"สมชาย ใจดี",amount:50000,interest:18,status:"pending",creditScore:720,income:35000,occupation:"พนักงานบริษัท",date:"2025-03-10",dueDate:"2026-03-10",phone:"081-234-5678",paid:0},
+  {id:"LN-002",name:"วิภา รักษา",amount:20000,interest:22,status:"approved",creditScore:680,income:22000,occupation:"ค้าขาย",date:"2025-03-08",dueDate:"2025-09-08",phone:"082-345-6789",paid:5000},
+  {id:"LN-003",name:"ธนพล มั่งมี",amount:100000,interest:15,status:"active",creditScore:790,income:65000,occupation:"ข้าราชการ",date:"2025-02-15",dueDate:"2026-02-15",phone:"083-456-7890",paid:30000},
+  {id:"LN-004",name:"มาลี สุขใส",amount:15000,interest:25,status:"overdue",creditScore:540,income:18000,occupation:"รับจ้าง",date:"2025-01-20",dueDate:"2025-07-20",phone:"084-567-8901",paid:0},
+  {id:"LN-005",name:"ประยุทธ์ แก้วใส",amount:75000,interest:16,status:"active",creditScore:755,income:50000,occupation:"วิศวกร",date:"2025-03-01",dueDate:"2026-03-01",phone:"085-678-9012",paid:10000},
+  {id:"LN-006",name:"นิตยา โชคดี",amount:30000,interest:20,status:"completed",creditScore:710,income:28000,occupation:"ครู",date:"2024-09-01",dueDate:"2025-03-01",phone:"086-789-0123",paid:30000},
+  {id:"LN-007",name:"กิตติ วงศ์ทอง",amount:45000,interest:19,status:"pending",creditScore:660,income:32000,occupation:"พนักงานบริษัท",date:"2025-03-12",dueDate:"2026-03-12",phone:"087-890-1234",paid:0},
+  {id:"LN-008",name:"สุนิสา ดาวเรือง",amount:8000,interest:24,status:"active",creditScore:590,income:15000,occupation:"รับจ้าง",date:"2025-03-05",dueDate:"2025-09-05",phone:"088-901-2345",paid:2000},
+];
+let txList = [
+  {id:"TXN-001",type:"receive",borrower:"วิภา รักษา",amount:5000,date:"2025-03-13 14:32",status:"success",method:"พร้อมเพย์"},
+  {id:"TXN-002",type:"transfer",borrower:"ธนพล มั่งมี",amount:100000,date:"2025-02-15 09:15",status:"success",method:"โอนอัตโนมัติ"},
+  {id:"TXN-003",type:"receive",borrower:"ธนพล มั่งมี",amount:10000,date:"2025-03-10 11:00",status:"success",method:"พร้อมเพย์"},
+  {id:"TXN-004",type:"transfer",borrower:"สมชาย ใจดี",amount:50000,date:"2025-03-11 13:45",status:"pending",method:"โอนอัตโนมัติ"},
+];
+const statusCfg={pending:{label:"รอพิจารณา",cls:"pending"},approved:{label:"อนุมัติแล้ว",cls:"approved"},active:{label:"กำลังชำระ",cls:"active"},overdue:{label:"ค้างชำระ",cls:"overdue"},completed:{label:"ชำระครบ",cls:"completed"}};
+let currentTransfer=null,currentReceive=null,generatedOtp="";
+
+function goto(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+function doLogin(){const p=document.getElementById('login-phone').value;if(!p)return;openDashboard();}
+function doLogout(){goto('page-login');}
+function openDashboard(){goto('page-dashboard');document.getElementById('dash-date').textContent=new Date().toLocaleDateString('th-TH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});renderBorrowerTable(borrowers);renderTxTable();renderRecentTx();}
+function sendOTP(){
+  const phone=document.getElementById('reg-phone').value.replace(/\D/g,'');
+  if(phone.length<9){document.getElementById('phone-err').style.display='flex';return;}
+  document.getElementById('phone-err').style.display='none';
+  generatedOtp=String(Math.floor(100000+Math.random()*900000));
+  document.getElementById('otp-phone-display').textContent=document.getElementById('reg-phone').value;
+  goto('page-otp');
+  setTimeout(()=>showToast('📱 OTP ของคุณคือ: '+generatedOtp),600);
+}
+function otpNext(idx){const v=document.getElementById('otp'+idx).value;if(v&&idx<5)document.getElementById('otp'+(idx+1)).focus();}
+function verifyOTP(){const code=[0,1,2,3,4,5].map(i=>document.getElementById('otp'+i).value).join('');if(code===generatedOtp){document.getElementById('otp-err').style.display='none';goto('page-face');}else{document.getElementById('otp-err').style.display='flex';}}
+function resendOTP(){showToast('📱 OTP ของคุณคือ: '+generatedOtp);}
+let faceStream=null;
+function startFace(){
+  const btn=document.getElementById('btn-scan');btn.disabled=true;btn.textContent='กำลังเปิดกล้อง...';
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}}).then(stream=>{
+    faceStream=stream;const v=document.getElementById('face-video');v.srcObject=stream;v.play();
+    btn.textContent='กำลังสแกน...';
+    document.getElementById('face-msg').textContent='วางใบหน้าให้อยู่ในกรอบ';
+    document.getElementById('face-ring').classList.add('scanning');
+    document.getElementById('scan-line').style.display='block';
+    setTimeout(()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      document.getElementById('face-ring').classList.remove('scanning');
+      document.getElementById('scan-line').style.display='none';
+      document.getElementById('face-msg').textContent='✓ สแกนใบหน้าสำเร็จ!';
+      document.getElementById('face-msg').className='face-status success';
+      document.getElementById('face-actions').innerHTML='<button class="btn-primary" onclick="goto(\'page-info\')">ถัดไป →</button>';
+    },3500);
+  }).catch(()=>{btn.disabled=false;btn.textContent='📷 เริ่มสแกนใบหน้า';document.getElementById('face-msg').textContent='ไม่สามารถเปิดกล้องได้';document.getElementById('face-msg').className='face-status error';});
+}
+function finishRegister(){openDashboard();showToast('🎉 ลงทะเบียนสำเร็จ!');}
+function switchSection(name){['overview','borrowers','transactions','settings'].forEach(s=>{document.getElementById('section-'+s).style.display=s===name?'block':'none';});document.querySelectorAll('.sidebar-item').forEach(el=>el.classList.remove('active'));const map={overview:0,borrowers:1,transactions:2,settings:4};if(map[name]!==undefined)document.querySelectorAll('.sidebar-item')[map[name]].classList.add('active');}
+function renderBorrowerTable(data){
+  document.getElementById('result-count').textContent='พบ '+data.length+' รายการ';
+  const cc=s=>s>=750?'var(--green)':s>=650?'var(--yellow)':'var(--red)';
+  document.getElementById('borrower-table').innerHTML=data.length===0?'<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text3)">🔍 ไม่พบข้อมูล</td></tr>':data.map(b=>{
+    const pct=Math.min((b.paid/b.amount)*100,100);const c=cc(b.creditScore);const cpct=((b.creditScore-300)/550)*100;
+    let acts='';
+    if(b.status==='pending'||b.status==='approved')acts+=`<button class="act-btn transfer" onclick="openTransfer('${b.id}')">⚡ โอน</button> `;
+    if(b.status==='active'||b.status==='overdue')acts+=`<button class="act-btn receive" onclick="openReceive('${b.id}')">📥 รับ</button> `;
+    acts+=`<button class="act-btn view" onclick="openDetail('${b.id}')">👁</button>`;
+    return`<tr class="trow" onclick="openDetail('${b.id}')"><td style="font-family:var(--mono);font-size:11px;color:var(--text3)">${b.id}</td><td><div style="font-weight:600">${b.name}</div><div style="font-size:11px;color:var(--text3)">${b.phone}</div></td><td><div style="font-weight:700;color:#63B3ED;font-family:var(--mono)">฿${b.amount.toLocaleString()}</div><div style="font-size:11px;color:var(--text3)">${b.interest}%/ปี</div></td><td><span style="font-weight:700;color:${c}">${b.creditScore}</span><div class="credit-bar"><div class="credit-fill" style="width:${cpct}%;background:${c}"></div></div></td><td><div style="font-size:12px">${b.occupation}</div><div style="font-size:11px;color:var(--text3)">฿${b.income.toLocaleString()}/เดือน</div></td><td><span class="badge ${statusCfg[b.status].cls}">${statusCfg[b.status].label}</span></td><td><div style="font-size:12px;font-weight:600">฿${b.paid.toLocaleString()}</div><div class="prog-wrap"><div class="prog-fill" style="width:${pct}%;background:${pct>=100?'var(--green)':'var(--blue)'}"></div></div></td><td onclick="event.stopPropagation()">${acts}</td></tr>`;
+  }).join('');
+}
+function filterBorrowers(){const s=document.getElementById('search-input').value.toLowerCase();const st=document.getElementById('filter-status').value;const cr=document.getElementById('filter-credit').value;renderBorrowerTable(borrowers.filter(b=>{const ms=b.name.toLowerCase().includes(s)||b.id.toLowerCase().includes(s)||b.occupation.toLowerCase().includes(s);const mst=st==='all'||b.status===st;const mcr=cr==='all'||(cr==='high'&&b.creditScore>=750)||(cr==='mid'&&b.creditScore>=650&&b.creditScore<750)||(cr==='low'&&b.creditScore<650);return ms&&mst&&mcr;}));}
+function renderTxTable(){document.getElementById('tx-count-badge').textContent=txList.length+' รายการ';document.getElementById('tx-table').innerHTML=txList.map(t=>`<tr class="trow"><td style="font-family:var(--mono);font-size:11px;color:var(--text3)">${t.id}</td><td><span class="tx-type ${t.type==='transfer'?'out':'in'}">${t.type==='transfer'?'💸 โอนออก':'📥 รับเข้า'}</span></td><td style="font-weight:500">${t.borrower}</td><td style="font-weight:700;font-family:var(--mono);color:${t.type==='transfer'?'var(--red)':'var(--green)'}">${t.type==='transfer'?'-':'+'} ฿${t.amount.toLocaleString()}</td><td style="font-size:12px;color:var(--text2)">${t.date}</td><td style="font-size:12px;color:var(--text3)">${t.method}</td><td><span class="badge ${t.status==='success'?'active':'pending'}">${t.status==='success'?'✓ สำเร็จ':'⏳ รอ'}</span></td></tr>`).join('');}
+function renderRecentTx(){document.getElementById('recent-tx').innerHTML=txList.slice(0,5).map(t=>`<tr class="trow"><td style="font-family:var(--mono);font-size:11px;color:var(--text3)">${t.id}</td><td><span class="tx-type ${t.type==='transfer'?'out':'in'}">${t.type==='transfer'?'💸 โอนออก':'📥 รับเข้า'}</span></td><td style="font-weight:500">${t.borrower}</td><td style="font-weight:700;color:${t.type==='transfer'?'var(--red)':'var(--green)'};font-family:var(--mono)">${t.type==='transfer'?'-':'+'} ฿${t.amount.toLocaleString()}</td><td style="font-size:12px;color:var(--text2)">${t.date}</td><td><span class="badge ${t.status==='success'?'active':'pending'}">${t.status==='success'?'✓':'⏳'}</span></td></tr>`).join('');}
+function openTransfer(id){currentTransfer=borrowers.find(b=>b.id===id);const auto=document.getElementById('auto-toggle').checked;document.getElementById('t-name').textContent=currentTransfer.name;document.getElementById('t-phone').textContent=currentTransfer.phone;document.getElementById('t-amount').textContent='฿'+currentTransfer.amount.toLocaleString();document.getElementById('t-interest').textContent=currentTransfer.interest;document.getElementById('transfer-mode-label').textContent=auto?'ระบบจะโอนเงินให้อัตโนมัติผ่านพร้อมเพย์':'โอนเงินให้ผู้กู้ยืม';showModal('modal-transfer','transfer-step-confirm');}
+function execTransfer(){showModalStep('modal-transfer','transfer-step-loading');setTimeout(()=>{const now=new Date().toLocaleString('th-TH');txList.unshift({id:'TXN-'+String(txList.length+1).padStart(3,'0'),type:'transfer',borrower:currentTransfer.name,amount:currentTransfer.amount,date:now,status:'success',method:'โอนอัตโนมัติ'});currentTransfer.status='active';document.getElementById('t-done-msg').textContent='฿'+currentTransfer.amount.toLocaleString()+' → '+currentTransfer.name;showModalStep('modal-transfer','transfer-step-done');renderBorrowerTable(borrowers);renderTxTable();renderRecentTx();showToast('✅ โอนเงินสำเร็จ — '+currentTransfer.name);setTimeout(()=>closeModal('modal-transfer'),2200);},2000);}
+function openReceive(id){currentReceive=borrowers.find(b=>b.id===id);document.getElementById('r-name').textContent=currentReceive.name;document.getElementById('r-remaining').textContent='฿'+(currentReceive.amount-currentReceive.paid).toLocaleString();document.getElementById('receive-amount').value='';showModal('modal-receive','receive-step-form');}
+function execReceive(){const amt=Number(document.getElementById('receive-amount').value);if(!amt||amt<=0){alert('กรุณากรอกจำนวนเงิน');return;}showModalStep('modal-receive','receive-step-loading');setTimeout(()=>{const now=new Date().toLocaleString('th-TH');txList.unshift({id:'TXN-'+String(txList.length+1).padStart(3,'0'),type:'receive',borrower:currentReceive.name,amount:amt,date:now,status:'success',method:'พร้อมเพย์'});currentReceive.paid+=amt;document.getElementById('r-done-msg').textContent='฿'+amt.toLocaleString()+' จาก '+currentReceive.name;showModalStep('modal-receive','receive-step-done');renderBorrowerTable(borrowers);renderTxTable();renderRecentTx();showToast('📥 รับชำระสำเร็จ — ฿'+amt.toLocaleString());setTimeout(()=>closeModal('modal-receive'),2200);},1800);}
+function openDetail(id){const b=borrowers.find(x=>x.id===id);document.getElementById('d-name').textContent=b.name;document.getElementById('d-id').textContent=b.id;document.getElementById('d-badge').innerHTML=`<span class="badge ${statusCfg[b.status].cls}">${statusCfg[b.status].label}</span>`;const pct=((b.paid/b.amount)*100).toFixed(1);const cc=b.creditScore>=750?'var(--green)':b.creditScore>=650?'var(--yellow)':'var(--red)';document.getElementById('d-details').innerHTML=[['วงเงินกู้',`<span style="color:#63B3ED;font-weight:700">฿${b.amount.toLocaleString()}</span>`],['ดอกเบี้ย',b.interest+'% ต่อปี'],['Credit Score',`<span style="color:${cc};font-weight:700">${b.creditScore}</span>`],['อาชีพ',b.occupation],['รายได้/เดือน','฿'+b.income.toLocaleString()],['เบอร์โทร',b.phone],['วันทำสัญญา',b.date],['ครบกำหนด',b.dueDate],['ชำระแล้ว',`฿${b.paid.toLocaleString()} (${pct}%)`]].map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px"><span style="color:var(--text2)">${k}</span><span>${v}</span></div>`).join('');document.getElementById('modal-detail').classList.add('open');}
+function showModal(id,step){['confirm','loading','done','form'].forEach(s=>{const el=document.getElementById(id.replace('modal-','')+'-step-'+s);if(el)el.style.display='none';});const stepEl=document.getElementById(step);if(stepEl)stepEl.style.display='block';document.getElementById(id).classList.add('open');}
+function showModalStep(modalId,stepId){const prefix=modalId.replace('modal-','');['confirm','loading','done','form'].forEach(s=>{const el=document.getElementById(prefix+'-step-'+s);if(el)el.style.display='none';});document.getElementById(stepId).style.display='block';}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(el=>{el.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});});
+function showToast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .4s';setTimeout(()=>t.remove(),400);},2800);}
+document.getElementById('dash-date').textContent=new Date().toLocaleDateString('th-TH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+</script>
+</body>
+</html>
